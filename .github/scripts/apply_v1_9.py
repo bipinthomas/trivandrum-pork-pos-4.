@@ -97,7 +97,7 @@ main = MAIN.read_text()
 main = once(
     main,
     "import androidx.compose.runtime.Composable\n",
-    "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.DisposableEffect\nimport androidx.compose.runtime.onDispose\n",
+    "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.DisposableEffect\n",
     "Compose lifecycle imports"
 )
 main = once(
