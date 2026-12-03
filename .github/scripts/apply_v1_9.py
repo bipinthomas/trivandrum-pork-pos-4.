@@ -360,23 +360,33 @@ detail = once(detail, share_button, share_button_new, "hide image sharing for ca
 main = main[:detail_start] + detail + main[detail_end:]
 
 # Keep sales overview and spreadsheet reports limited to active bills.
-main = once(
-    main,
-    """private fun SalesScreen(db: PosDatabase, bills: List<Bill>) {
-    val todayStart""",
-    """private fun SalesScreen(db: PosDatabase, bills: List<Bill>) {
-    val activeBills = bills.filter { !it.isCancelled }
-    val todayStart""",
-    "active bills in sales overview"
+sales_start = main.find("@Composable\nprivate fun SalesScreen(")
+sales_end = main.find("\n@Composable\nprivate fun MetricCard(", sales_start)
+if sales_start < 0 or sales_end < 0 or sales_end <= sales_start:
+    raise SystemExit("Could not locate SalesScreen boundaries.")
+sales_section = main[sales_start:sales_end]
+if "val activeBills = bills.filter { !it.isCancelled }" not in sales_section:
+    body_marker = ") {"
+    body_start = sales_section.find(body_marker)
+    if body_start < 0:
+        raise SystemExit("Could not locate SalesScreen body.")
+    line_end = sales_section.find("\n", body_start)
+    if line_end < 0:
+        raise SystemExit("Could not locate SalesScreen body line.")
+    sales_section = sales_section[:line_end + 1] + "    val activeBills = bills.filter { !it.isCancelled }\n" + sales_section[line_end + 1:]
+sales_section = once(
+    sales_section,
+    'if (bills.isEmpty()) Text("No sales recorded yet", color = Muted, modifier = Modifier.padding(vertical = 15.dp))',
+    'if (activeBills.isEmpty()) Text("No sales recorded yet", color = Muted, modifier = Modifier.padding(vertical = 15.dp))',
+    "exclude cancelled bills from empty sales state"
 )
-main = once(
-    main,
-    """                if (bills.isEmpty()) Text("No sales recorded yet", color = Muted, modifier = Modifier.padding(vertical = 15.dp))
-                else bills.take(8).forEach { bill ->""",
-    """                if (activeBills.isEmpty()) Text("No sales recorded yet", color = Muted, modifier = Modifier.padding(vertical = 15.dp))
-                else activeBills.take(8).forEach { bill ->""",
+sales_section = once(
+    sales_section,
+    "else bills.take(8).forEach { bill ->",
+    "else activeBills.take(8).forEach { bill ->",
     "exclude cancelled bills from recent sales"
 )
+main = main[:sales_start] + sales_section + main[sales_end:]
 
 # Wire cancellation into the Bills tab and refresh the UI immediately.
 main = once(
