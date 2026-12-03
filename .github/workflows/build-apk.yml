@@ -1,4 +1,4 @@
-name: Build Trivandrum Pork POS v1.7.1 APK
+name: Build Trivandrum Pork POS v1.7.2 APK
 
 on:
   workflow_dispatch:
@@ -221,6 +221,19 @@ jobs:
           grep -q 'android:name="com.whatsapp.w4b"' "$MANIFEST"
           grep -q 'versionName = "1.7.1"' TrivandrumPorkPOS-Android/app/build.gradle.kts
 
+      - name: Apply v1.7.2 bill cancellation and image-only WhatsApp follow-up
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/apply_v1_9.py
+          DB="TrivandrumPorkPOS-Android/app/src/main/java/com/trivandrumpork/pos/data/PosDatabase.kt"
+          MAIN="TrivandrumPorkPOS-Android/app/src/main/java/com/trivandrumpork/pos/MainActivity.kt"
+          grep -q 'is_cancelled INTEGER NOT NULL DEFAULT 0' "$DB"
+          grep -q 'Undo Cancel' "$MAIN"
+          grep -q 'pendingInvoiceImagePrompt' "$MAIN"
+          ! grep -q 'Intent.EXTRA_TEXT' "$MAIN"
+          grep -q 'versionName = "1.7.2"' TrivandrumPorkPOS-Android/app/build.gradle.kts
+
       - name: Build debug APK
         working-directory: TrivandrumPorkPOS-Android
         run: gradle --no-daemon --stacktrace clean assembleDebug
@@ -234,10 +247,10 @@ jobs:
           file "$APK"
           sha256sum "$APK"
 
-      - name: Upload v1.7.1 APK
+      - name: Upload v1.7.2 APK
         uses: actions/upload-artifact@v4
         with:
-          name: TrivandrumPorkPOS-v1.7.1-whatsapp-unsaved-number-debug-apk
+          name: TrivandrumPorkPOS-v1.7.2-bill-cancel-image-only-whatsapp-debug-apk
           path: TrivandrumPorkPOS-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
